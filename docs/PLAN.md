@@ -31,8 +31,9 @@ the single source of project data.
 ## Visit workflow
 
 States: `requested`, `confirmed`, `reschedule_proposed`, `declined`, `cancelled`, `completed`.
-The transition table is in `src/lib/visits/workflow.ts`, with tests in `workflow.test.ts`. Phase 2 RPCs
-must implement the same matrix. Key rules:
+The transition table is in `src/lib/visits/workflow.ts`, with tests in `workflow.test.ts`. The database RPCs
+in `supabase/migrations/20261218000400_visits.sql` enforce the same matrix. The TypeScript copy only decides
+which buttons to show. Key rules:
 
 - New requests start as `requested`. Only the developer confirms them, and only at exactly the preferred slot.
   Any other time is a proposal.
@@ -56,7 +57,8 @@ The TypeScript types in `src/lib/projects/types.ts` and `src/lib/visits/types.ts
 ## Phases
 
 1. **Public website and dashboard layout prototypes.** Done (sample data, guarded).
-2. Auth, schema, RLS, RPC state machine, provisioning script, pgTAP tests.
+2. **Auth, schema, RLS, RPC state machine, provisioning script.** Code done, with database tests on PGlite.
+   Not yet verified against a real Supabase project (see below).
 3. Project management, media uploads, public pages on live data, cache revalidation.
 4. Customer visit requests, developer visit management, enquiries, overview counts.
 5. Email (SMTP + outbox + retries), security testing, accessibility, launch checklist.
@@ -65,8 +67,10 @@ No public deployment, paid services or destructive database changes without appr
 
 ## Blocked or awaiting decisions
 
-- **Docker is not installed** on the dev machine. Local Supabase and `supabase test db` need it,
-  or approval for a hosted Supabase dev project.
+- **No real Supabase environment yet.** Docker is not installed, so the local stack can't run, and no hosted
+  dev project has been approved. Until one exists, these remain unverified: applying the migrations to real
+  Supabase (Postgres 17), the sign-up, verification and reset emails end to end, cookie and session behaviour,
+  Storage policies on real Supabase, and generated database types.
 - Project folder is inside OneDrive (sync and file-locking risk for `node_modules` / `.next`).
 - Earlier plan's design direction and filter list were not available. Current filters: location, bedrooms,
   construction status (no price filter until pricing display is decided).
