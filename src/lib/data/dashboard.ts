@@ -2,14 +2,16 @@ import "server-only";
 /**
  * Developer dashboard read model.
  *
- * PHASE 1 SOURCE: sample data, NOT access controlled. From Phase 2 every
- * function here starts with `await requireDeveloperAdmin()` and queries
- * Supabase under RLS; staff notes come from a table customers cannot read.
+ * Every function starts with `await requireDeveloperAdmin()` (Phase 2).
+ * SOURCE: still sample data — Phase 3 (projects) and Phase 4 (visits,
+ * enquiries) switch these to Supabase queries under RLS; staff notes then
+ * come from a table customers cannot read.
  */
 import { DEMO_NOW } from "@/demo/guard";
 import { DEMO_ENQUIRIES, type Enquiry, type EnquiryStatus } from "@/demo/enquiries";
 import { DEMO_AMENITIES, DEMO_PROJECTS } from "@/demo/projects";
 import { DEMO_STAFF_NOTES, DEMO_VISITS } from "@/demo/visits";
+import { requireDeveloperAdmin } from "@/lib/auth/session";
 import { businessDay } from "@/lib/format";
 import type { Project } from "@/lib/projects/types";
 import { ACTIVE_VISIT_STATUSES, VISIT_STATUSES, type VisitRequest, type VisitStatus } from "@/lib/visits/types";
@@ -23,14 +25,17 @@ export function dashboardNow() {
 }
 
 export async function getAllProjects(): Promise<Project[]> {
+  await requireDeveloperAdmin();
   return [...DEMO_PROJECTS].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function getProjectById(id: string) {
+  await requireDeveloperAdmin();
   return DEMO_PROJECTS.find((p) => p.id === id) ?? null;
 }
 
 export async function getAmenityOptions() {
+  await requireDeveloperAdmin();
   return DEMO_AMENITIES;
 }
 
@@ -68,6 +73,7 @@ function visitDate(v: VisitRequest) {
 }
 
 export async function searchVisits(query: VisitQuery) {
+  await requireDeveloperAdmin();
   const q = query.q?.toLowerCase();
   const matches = DEMO_VISITS.filter((v) => {
     if (query.projectId && v.projectId !== query.projectId) return false;
@@ -90,25 +96,30 @@ export async function searchVisits(query: VisitQuery) {
 }
 
 export async function countActiveVisitsForProject(projectId: string) {
+  await requireDeveloperAdmin();
   return DEMO_VISITS.filter((v) => v.projectId === projectId && ACTIVE_VISIT_STATUSES.includes(v.status)).length;
 }
 
 export async function getVisitById(id: string) {
+  await requireDeveloperAdmin();
   return DEMO_VISITS.find((v) => v.id === id) ?? null;
 }
 
 export async function getStaffNotes(visitId: string) {
+  await requireDeveloperAdmin();
   return DEMO_STAFF_NOTES[visitId] ?? [];
 }
 
 export async function getEnquiries(status: EnquiryStatus | null) {
+  await requireDeveloperAdmin();
   return DEMO_ENQUIRIES.filter((e) => !status || e.status === status).sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt),
   );
 }
 
-/** Counts are computed from records — never hard-coded. */
+/** Counts are computed from records â€” never hard-coded. */
 export async function getOverviewCounts() {
+  await requireDeveloperAdmin();
   const now = dashboardNow();
   const pendingRequests = DEMO_VISITS.filter((v) => v.status === "requested").length;
   const awaitingCustomer = DEMO_VISITS.filter((v) => v.status === "reschedule_proposed").length;
@@ -125,6 +136,7 @@ export async function getOverviewCounts() {
 }
 
 export async function getUpcomingAppointments(limit = 5) {
+  await requireDeveloperAdmin();
   const now = dashboardNow();
   return DEMO_VISITS.filter((v) => v.appointment && new Date(v.appointment.start) > now && v.status !== "cancelled")
     .sort((a, b) => a.appointment!.start.localeCompare(b.appointment!.start))
@@ -132,6 +144,7 @@ export async function getUpcomingAppointments(limit = 5) {
 }
 
 export async function getRecentRequests(limit = 5) {
+  await requireDeveloperAdmin();
   return DEMO_VISITS.filter((v) => v.status === "requested")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit);

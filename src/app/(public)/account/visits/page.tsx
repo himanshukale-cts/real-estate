@@ -8,25 +8,34 @@ import { ACTIVE_VISIT_STATUSES, type VisitRequest } from "@/lib/visits/types";
 
 export const metadata: Metadata = { title: "My visits" };
 
-export default async function MyVisitsPage() {
-  const visits = await getMyVisits();
+export default async function MyVisitsPage({ searchParams }: PageProps<"/account/visits">) {
+  const [visits, { notice }] = await Promise.all([getMyVisits(), searchParams]);
   const active = visits.filter((v) => ACTIVE_VISIT_STATUSES.includes(v.status));
   const past = visits.filter((v) => !ACTIVE_VISIT_STATUSES.includes(v.status));
 
-  if (visits.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-line-strong p-8 text-center">
-        <h2 className="font-display text-2xl font-semibold">No visit requests yet</h2>
-        <p className="mt-2 text-ink-muted">Open a project and choose “Request a site visit”.</p>
-        <ButtonLink href="/projects" className="mt-4">Browse projects</ButtonLink>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-10">
-      <VisitList heading="Active requests" visits={active} empty="You have no active visit requests." />
-      <VisitList heading="Past requests" visits={past} empty="No past requests." />
+      {notice === "no-developer-access" && (
+        <p role="status" className="rounded-lg border border-info/30 bg-info-soft px-4 py-3 text-sm">
+          This account doesn&apos;t have developer access, so you&apos;ve been taken to your customer account.
+        </p>
+      )}
+      <p className="rounded-lg border border-dashed border-warning/60 bg-warning-soft px-4 py-2 text-sm">
+        The visits below are <strong>sample data</strong>, not your requests. Your own visit requests appear here
+        once visit booking is connected.
+      </p>
+      {visits.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-line-strong p-8 text-center">
+          <h2 className="font-display text-2xl font-semibold">No visit requests yet</h2>
+          <p className="mt-2 text-ink-muted">Open a project and choose “Request a site visit”.</p>
+          <ButtonLink href="/projects" className="mt-4">Browse projects</ButtonLink>
+        </div>
+      ) : (
+        <>
+          <VisitList heading="Active requests" visits={active} empty="You have no active visit requests." />
+          <VisitList heading="Past requests" visits={past} empty="No past requests." />
+        </>
+      )}
     </div>
   );
 }

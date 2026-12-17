@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { signOutAction } from "@/app/(auth)/actions";
 import { NavLink } from "@/components/ui/nav-link";
+import { getCurrentUser, requireDeveloperAdmin } from "@/lib/auth/session";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -38,13 +41,40 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             ))}
           </ul>
         </nav>
-        <div className="mx-4 mb-4 hidden rounded-lg border border-dashed border-warning/60 bg-warning-soft p-3 text-xs lg:block">
-          Prototype — not access-controlled. Phase 2 restricts this area to developer accounts.
+        <div className="mx-4 mb-4">
+          <Suspense fallback={null}>
+            <StaffIdentity />
+          </Suspense>
         </div>
       </aside>
       <main id="main" className="min-w-0 flex-1 px-4 py-8 sm:px-8">
-        {children}
+        <p className="mb-6 rounded-lg border border-dashed border-warning/60 bg-warning-soft px-4 py-2 text-sm">
+          Sign-in and access control are live. Projects, visit requests and enquiries shown here are still{" "}
+          <strong>sample data</strong>, and changes aren&apos;t saved yet.
+        </p>
+        <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-sand" aria-hidden="true" />}>
+          <DeveloperOnly>{children}</DeveloperOnly>
+        </Suspense>
       </main>
+    </div>
+  );
+}
+
+/** Each dashboard data function repeats this check; RLS enforces it again. */
+async function DeveloperOnly({ children }: { children: React.ReactNode }) {
+  await requireDeveloperAdmin();
+  return <>{children}</>;
+}
+
+async function StaffIdentity() {
+  const user = await getCurrentUser();
+  if (user?.role !== "developer_admin") return null;
+  return (
+    <div className="space-y-2 rounded-lg border border-line p-3 text-xs">
+      <p className="truncate text-ink-muted" title={user.email}>Signed in as {user.email}</p>
+      <form action={signOutAction}>
+        <button type="submit" className="min-h-9 font-medium text-brand underline underline-offset-4">Sign out</button>
+      </form>
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AuthNav, SignedOutNav } from "@/components/site/auth-nav";
 import { NavLink } from "@/components/ui/nav-link";
 import { siteConfig } from "@/config/site";
 
@@ -25,15 +27,9 @@ export function SiteHeader() {
               {l.label}
             </NavLink>
           ))}
-          <NavLink href="/account" className={navLinkClass}>
-            My visits
-          </NavLink>
-          <Link
-            href="/login"
-            className="ml-2 rounded-lg border border-line-strong px-4 py-2 font-medium text-ink hover:bg-sand"
-          >
-            Sign in
-          </Link>
+          <Suspense fallback={<SignedOutNav variant="desktop" />}>
+            <AuthNav variant="desktop" navLinkClass={navLinkClass} />
+          </Suspense>
         </nav>
 
         {/* Mobile: native disclosure, works without JavaScript */}
@@ -53,12 +49,9 @@ export function SiteHeader() {
                 {l.label}
               </NavLink>
             ))}
-            <NavLink href="/account" className={`${navLinkClass} py-3`}>
-              My visits
-            </NavLink>
-            <Link href="/login" className="rounded-md px-3 py-3 font-medium text-brand hover:bg-brand-soft">
-              Sign in
-            </Link>
+            <Suspense fallback={<SignedOutNav variant="mobile" />}>
+              <AuthNav variant="mobile" navLinkClass={navLinkClass} />
+            </Suspense>
           </nav>
         </details>
       </div>

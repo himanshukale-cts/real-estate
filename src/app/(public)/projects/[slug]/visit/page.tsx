@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { VisitRequestForm } from "@/components/visits/visit-request-form";
-import { getCurrentCustomer } from "@/lib/data/account";
+import { getMyProfile } from "@/lib/data/account";
 import { getPublishedProjectBySlug, getPublishedProjects } from "@/lib/data/public";
 
 export const metadata: Metadata = { title: "Request a site visit" };
@@ -24,8 +24,10 @@ export default function VisitRequestPage({ params }: PageProps<"/projects/[slug]
 
 async function VisitRequestContent({ params }: Pick<PageProps<"/projects/[slug]/visit">, "params">) {
   const { slug } = await params;
-  const [project, customer] = await Promise.all([getPublishedProjectBySlug(slug), getCurrentCustomer()]);
+  const project = await getPublishedProjectBySlug(slug);
   if (!project) notFound();
+  // Signed-out visitors go to sign-in and come back here for this project.
+  const customer = await getMyProfile(`/projects/${project.slug}/visit`);
 
   return (
     <>
@@ -40,10 +42,10 @@ async function VisitRequestContent({ params }: Pick<PageProps<"/projects/[slug]/
       </p>
 
       <div className="mt-6 rounded-xl border border-info/30 bg-info-soft p-4 text-sm">
-        <p className="font-semibold">How this works in the live site</p>
+        <p className="font-semibold">Booking isn&apos;t connected yet</p>
         <p className="mt-1">
-          You&apos;ll be asked to sign in with a verified account first, then returned to this page for{" "}
-          {project.name}. In this prototype you are shown as <strong>{customer.fullName}</strong> (sample).
+          You&apos;re signed in, and your details below come from your profile. Sending the request is still a
+          prototype: nothing is saved or sent until visit booking is connected.
         </p>
       </div>
 

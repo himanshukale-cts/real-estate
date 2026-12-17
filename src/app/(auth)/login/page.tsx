@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AUTH_PROTOTYPE_NOTICE, AuthCard } from "@/components/auth/auth-card";
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { PrototypeForm } from "@/components/ui/prototype-form";
+import { Suspense } from "react";
+import { AuthCard, FormSkeleton, readParam } from "@/components/auth/auth-card";
+import { SignInForm } from "@/components/auth/auth-forms";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthCard
       title="Sign in"
@@ -16,7 +15,9 @@ export default function LoginPage() {
         <>
           <p>
             New here?{" "}
-            <Link href="/signup" className="text-brand underline underline-offset-4">Create an account</Link>
+            <Suspense fallback={<Link href="/signup" className="text-brand underline underline-offset-4">Create an account</Link>}>
+              <SignupLink searchParams={searchParams} />
+            </Suspense>
           </p>
           <p>
             Staff member?{" "}
@@ -25,18 +26,20 @@ export default function LoginPage() {
         </>
       }
     >
-      <PrototypeForm ariaLabel="Sign in" className="space-y-4" notice={AUTH_PROTOTYPE_NOTICE}>
-        <Field label="Email" htmlFor="login-email">
-          <input id="login-email" name="email" type="email" className="field" required autoComplete="email" />
-        </Field>
-        <Field label="Password" htmlFor="login-password">
-          <input id="login-password" name="password" type="password" className="field" required autoComplete="current-password" />
-        </Field>
-        <div className="flex items-center justify-between gap-4">
-          <Link href="/forgot-password" className="text-sm text-brand underline underline-offset-4">Forgot password?</Link>
-        </div>
-        <Button type="submit" className="w-full">Sign in</Button>
-      </PrototypeForm>
+      <Suspense fallback={<FormSkeleton />}>
+        <Form searchParams={searchParams} />
+      </Suspense>
     </AuthCard>
   );
+}
+
+async function Form({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+  return <SignInForm next={await readParam(searchParams, "next")} portal="customer" />;
+}
+
+/** Keeps the return destination when switching to signup (validated server-side). */
+async function SignupLink({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+  const next = await readParam(searchParams, "next");
+  const href = next ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
+  return <Link href={href} className="text-brand underline underline-offset-4">Create an account</Link>;
 }

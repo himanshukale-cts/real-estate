@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/env";
 
 export function AuthCard({
   title,
@@ -27,6 +28,9 @@ export function AuthCard({
         )}
         <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>
         {description && <div className="mt-2 text-ink-muted">{description}</div>}
+        {!isSupabaseConfigured() && (
+          <p className="mt-4 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm">{NOT_CONFIGURED_MESSAGE}</p>
+        )}
         <div className="mt-6">{children}</div>
       </div>
       {footer && <div className="mt-6 space-y-2 text-center text-sm text-ink-muted">{footer}</div>}
@@ -34,5 +38,19 @@ export function AuthCard({
   );
 }
 
-export const AUTH_PROTOTYPE_NOTICE =
-  "Prototype only — authentication is not connected yet (Phase 2). Nothing was submitted.";
+export function FormSkeleton({ rows = 2 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="space-y-4">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="h-16 animate-pulse rounded-lg bg-sand" />
+      ))}
+      <div className="h-11 animate-pulse rounded-lg bg-sand" />
+    </div>
+  );
+}
+
+/** Reads a single string query param from a searchParams promise. */
+export async function readParam(searchParams: Promise<Record<string, string | string[] | undefined>>, key: string) {
+  const value = (await searchParams)[key];
+  return typeof value === "string" ? value : "";
+}
